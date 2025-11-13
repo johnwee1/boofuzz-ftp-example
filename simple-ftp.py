@@ -46,19 +46,39 @@ def main():
         check_data_received_each_request=True,  # Treat failed recv as a crash
     )
 
-    # Simpler protocol definition - just fuzz USER command first
+    # Protocol definition: USER -> PASS -> CWD (we'll fuzz CWD)
+    # USER: allow fuzzing up to 500 bytes (keeps compatibility with earlier simple setup)
     s_initialize("USER")
     s_string("USER", fuzzable=False)
     s_delim(" ", fuzzable=False)
-    s_string("anonymous", name="username", max_len=500)  # Limit mutations
+    s_string("anonymous", name="username", max_len=508)  # spurious crash at 501
     s_static("\r\n")
 
-    # No edges - just fuzz USER in isolation
+    # PASS: keep non-fuzzable to allow progressing to CWD reliably
+    s_initialize("PASS")
+    s_string("PASS", fuzzable=False)
+    s_delim(" ", fuzzable=False)
+    s_string("password", name="password", fuzzable=False)
+    s_static("\r\n")
+
+    # CWD: fuzz the path argument; the vulnerable server aborts on ".."
+    s_initialize("CWD")
+    s_string("CWD", fuzzable=False)
+    s_delim(" ", fuzzable=False)
+    # Make this fuzzable and reasonably large so path traversal triggers can be found
+    s_string("/home", name="path", fuzzable=True, max_len=600)
+    s_static("\r\n")
+
+    # Chain the messages so we first send USER, then PASS, then fuzz CWD
+    # Attach USER to the session root
     session.connect(s_get("USER"))
+    # Connect USER -> PASS, then PASS -> CWD
+    session.connect(s_get("USER"), s_get("PASS"))
+    session.connect(s_get("PASS"), s_get("CWD"))
 
     print("[*] Starting simple FTP fuzzing...")
     print(f"[*] Target: {target_ip}:{target_port}")
-    print("[*] Fuzzing USER command only")
+    print("[*] Fuzzing sequence: USER -> PASS -> CWD (CWD is fuzzed)")
     print("[*] Web UI: http://localhost:26000")
     print("[*] Press Ctrl+C to stop\n")
 

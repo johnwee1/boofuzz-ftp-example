@@ -2,3 +2,4 @@ boofuzz-results/
 .DS_Store
 boofuzz-crash*
 .venv/
+__pycache__/

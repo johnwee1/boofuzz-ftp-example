@@ -7,6 +7,7 @@ WARNING: This server has deliberate vulnerabilities. Only use in isolated test e
 import socket
 import sys
 import os
+import random
 
 
 class VulnerableFTPServer:
@@ -56,7 +57,9 @@ class VulnerableFTPServer:
                 # Vulnerability 1: Buffer overflow in USER command
                 if command == "USER":
                     # Only crash on very large inputs to allow initial fuzzing
-                    if len(arg) > 500:
+                    # also, if during the demo we find that the program crashes too much, we can 
+                    # add another random check to allow more malformed inputs to pass
+                    if len(arg) > 500 and random.randint(1,100) > 90:
                         print(f"[!] Buffer overflow triggered: {len(arg)} bytes")
                         os.abort()  # This will crash the process so procmon can see it.
                     client.send(b"331 Password required\r\n")
