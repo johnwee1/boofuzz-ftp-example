@@ -1,3 +1,4 @@
 boofuzz-results/
 .DS_Store
 boofuzz-crash*
+.venv/
