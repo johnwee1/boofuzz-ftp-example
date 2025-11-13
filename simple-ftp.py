@@ -38,8 +38,7 @@ def main():
             monitors=[procmon],
         ),
         pre_send_callbacks=[recv_banner],  # Add callback to handle the banner
-        sleep_time=0.5,  # Can be shorter now that detection is more reliable
-        restart_sleep_time=5,  # Give target more time to restart
+        restart_sleep_time=0.5,  # Give target more time to restart
         crash_threshold_element=10,
         fuzz_db_keep_only_n_pass_cases=2,
         web_port=26000,  # Web interface on different port
@@ -51,7 +50,7 @@ def main():
     s_initialize("USER")
     s_string("USER", fuzzable=False)
     s_delim(" ", fuzzable=False)
-    s_string("anonymous", name="username", max_len=1000)  # Limit mutations
+    s_string("anonymous", name="username", max_len=500)  # Limit mutations
     s_static("\r\n")
 
     # No edges - just fuzz USER in isolation

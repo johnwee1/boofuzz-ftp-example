@@ -19,7 +19,7 @@ class VulnerableFTPServer:
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.socket.bind((self.host, self.port))
-        self.socket.listen(5)
+        self.socket.listen(2)
         print(f"[+] Vulnerable FTP Server listening on {self.host}:{self.port}")
 
         while True:
@@ -35,7 +35,6 @@ class VulnerableFTPServer:
 
     def handle_client(self, client):
         try:
-            # Send banner
             client.send(b"220 Vulnerable FTP Server Ready\r\n")
 
             while True:
@@ -57,7 +56,7 @@ class VulnerableFTPServer:
                 # Vulnerability 1: Buffer overflow in USER command
                 if command == "USER":
                     # Only crash on very large inputs to allow initial fuzzing
-                    if len(arg) > 3:
+                    if len(arg) > 500:
                         print(f"[!] Buffer overflow triggered: {len(arg)} bytes")
                         os.abort()  # This will crash the process so procmon can see it.
                     client.send(b"331 Password required\r\n")
