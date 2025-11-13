@@ -23,15 +23,15 @@ class VulnerableFTPServer:
         print(f"[+] Vulnerable FTP Server listening on {self.host}:{self.port}")
 
         while True:
-            try:
-                client, addr = self.socket.accept()
-                print(f"[+] Connection from {addr}")
-                self.handle_client(client)
-            except KeyboardInterrupt:
-                print("\n[!] Shutting down...")
-                break
-            except Exception as e:
-                print(f"[-] Error: {e}")
+            # try:
+            client, addr = self.socket.accept()
+            print(f"[+] Connection from {addr}")
+            self.handle_client(client)
+            # except KeyboardInterrupt:
+            #     print("\n[!] Shutting down...")
+            #     break
+            # except Exception as e:
+            #     print(f"[-] Error: {e}")
 
     def handle_client(self, client):
         try:
@@ -57,10 +57,9 @@ class VulnerableFTPServer:
                 # Vulnerability 1: Buffer overflow in USER command
                 if command == "USER":
                     # Only crash on very large inputs to allow initial fuzzing
-                    if len(arg) > 500:
+                    if len(arg) > 3:
                         print(f"[!] Buffer overflow triggered: {len(arg)} bytes")
-                        # Simulate crash by terminating the process so external monitors detect it
-                        os._exit(1)
+                        os.abort()  # This will crash the process so procmon can see it.
                     client.send(b"331 Password required\r\n")
 
                 # Vulnerability 2: Format string in PASS command
@@ -69,14 +68,14 @@ class VulnerableFTPServer:
                         # Simulate format string vulnerability
                         print(f"[!] Format string detected: {arg}")
                         # This would crash in C, terminate the process to simulate a real crash
-                        os._exit(1)
+                        os.abort()
                     client.send(b"230 Login successful\r\n")
 
                 # Vulnerability 3: Path traversal in CWD
                 elif command == "CWD":
                     if ".." in arg:
-                        # Simulate directory traversal crash by exiting process
-                        os._exit(1)
+                        # Simulate directory traversal crash by aborting process
+                        os.abort()
                     client.send(b"250 Directory changed\r\n")
 
                 # Vulnerability 4: Integer overflow in PORT command
@@ -88,17 +87,17 @@ class VulnerableFTPServer:
                             port = int(parts[4]) * 256 + int(parts[5])
                             if port > 65535:  # Integer overflow
                                 # Simulate integer overflow crash
-                                os._exit(1)
+                                os.abort()
                     except:
                         # Parsing error - treat as fatal to simulate crash
-                        os._exit(1)
+                        os.abort()
                     client.send(b"200 PORT command successful\r\n")
 
                 # Vulnerability 5: Null byte injection in RETR
                 elif command == "RETR":
                     if "\x00" in arg:
                         # Simulate null byte injection crash
-                        os._exit(1)
+                        os.abort()
                     client.send(b"550 File not found\r\n")
 
                 # Vulnerability 6: Command injection in SITE
@@ -106,7 +105,7 @@ class VulnerableFTPServer:
                     if ";" in arg or "|" in arg or "&" in arg:
                         # Simulate command injection
                         # Simulate command injection crash
-                        os._exit(1)
+                        os.abort()
                     client.send(b"500 SITE command not understood\r\n")
 
                 # Standard commands
@@ -120,13 +119,6 @@ class VulnerableFTPServer:
         except (ConnectionResetError, BrokenPipeError) as e:
     # Normal client disconnect, don't treat as crash
             print(f"[-] Client disconnected: {e}")
-
-        except Exception as e:
-            print(f"[!] Client handler crashed: {e}")
-            try:
-                client.send(b"421 Service not available, closing connection\r\n")
-            except:
-                pass
         finally:
             client.close()
 
